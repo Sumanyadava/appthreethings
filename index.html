@@ -1,0 +1,725 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bento Focus — Neubrutalist Deep Work Dashboard</title>
+  <meta name="description" content="Offline-first Bento focus dashboard built for makers who ship. 3 daily tasks, timestamp-backed countdown timers, and streak tracking.">
+  
+  <!-- Open Graph / Meta -->
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Bento Focus — Neubrutalist Deep Work Dashboard">
+  <meta property="og:description" content="Master your attention span with the 3-task Bento Focus dashboard. Offline-first, zero distractions, pure flow state.">
+  <meta property="og:image" content="https://picsum.photos/seed/bentofocus/1200/630">
+  
+  <!-- Fonts: System UI stack & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              yellow: '#FFEB3B',
+              red: '#FF5252',
+              blue: '#2196F3',
+              dark: '#121212',
+              bg: '#FFFDF5',
+              surface: '#FFFFFF',
+              muted: '#71717A',
+            }
+          },
+          fontFamily: {
+            sans: ['-apple-system', 'BlinkMacSystemFont', '"Segoe UI"', 'Roboto', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+          borderRadius: {
+            DEFAULT: '8px',
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    /* Design Tokens per design.md */
+    :root {
+      --color-primary: #FFEB3B;
+      --color-secondary: #FF5252;
+      --color-tertiary: #2196F3;
+      --color-neutral: #121212;
+      --border-width: 3px;
+      --shadow-offset: 4px;
+      --corner-radius: 8px;
+    }
+
+    body {
+      background-color: #FFFDF5;
+      color: #121212;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    .nb-border {
+      border: 3px solid #121212;
+    }
+
+    .nb-shadow {
+      box-shadow: 4px 4px 0px #121212;
+    }
+
+    .nb-shadow-lg {
+      box-shadow: 6px 6px 0px #121212;
+    }
+
+    .nb-shadow-sm {
+      box-shadow: 2px 2px 0px #121212;
+    }
+
+    .nb-button {
+      border: 3px solid #121212;
+      box-shadow: 4px 4px 0px #121212;
+      border-radius: 8px;
+      transition: transform 200ms ease-out, box-shadow 200ms ease-out, background-color 200ms ease-out;
+    }
+
+    .nb-button:hover {
+      transform: translate(-2px, -2px);
+      box-shadow: 6px 6px 0px #121212;
+    }
+
+    .nb-button:active {
+      transform: translate(1px, 1px);
+      box-shadow: 2px 2px 0px #121212;
+    }
+
+    .nb-card {
+      border: 3px solid #121212;
+      box-shadow: 4px 4px 0px #121212;
+      border-radius: 8px;
+      transition: transform 200ms ease-out, box-shadow 200ms ease-out;
+    }
+
+    .nb-card-hover:hover {
+      transform: translate(-3px, -3px);
+      box-shadow: 7px 7px 0px #121212;
+    }
+
+    .nb-badge {
+      border: 2px solid #121212;
+      box-shadow: 2px 2px 0px #121212;
+      border-radius: 6px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .bg-grid-pattern {
+      background-image: radial-gradient(#121212 1.5px, transparent 1.5px);
+      background-size: 24px 24px;
+    }
+
+    .ticker-wrap {
+      overflow: hidden;
+      white-space: nowrap;
+    }
+
+    .ticker-move {
+      display: inline-block;
+      animation: ticker 28s linear infinite;
+    }
+
+    @keyframes ticker {
+      0% { transform: translate3d(0, 0, 0); }
+      100% { transform: translate3d(-50%, 0, 0); }
+    }
+  </style>
+</head>
+<body class="antialiased min-h-[100dvh] flex flex-col">
+
+  <!-- TOP BANNER -->
+  <div class="bg-brand-yellow nb-border border-b-3 py-2.5 px-4 text-center font-bold text-sm tracking-wide flex items-center justify-center gap-2">
+    <span class="bg-brand-dark text-white px-2 py-0.5 text-xs font-mono uppercase rounded-sm">V1 LAUNCH</span>
+    <span>BENTO FOCUS IS 100% OFFLINE &amp; LOCAL — NO ACCOUNTS, NO TRAKERS</span>
+    <a href="#pricing" class="underline hover:bg-brand-dark hover:text-brand-yellow px-1 transition-colors">GET STARTED &rarr;</a>
+  </div>
+
+  <!-- NAVBAR -->
+  <header class="sticky top-0 z-[100] bg-white nb-border border-b-3">
+    <div class="max-w-[1280px] mx-auto px-6 h-20 flex items-center justify-between">
+      <!-- Logo -->
+      <a href="#" class="flex items-center gap-3 group">
+        <div class="w-10 h-10 bg-brand-yellow nb-border rounded flex items-center justify-center text-brand-dark group-hover:rotate-6 transition-transform">
+          <svg class="w-6 h-6 stroke-current stroke-[2.5]" fill="none" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+        </div>
+        <span class="font-bold text-2xl tracking-tight text-brand-dark">
+          BENTO<span class="bg-brand-yellow px-1.5 py-0.5 ml-1 nb-border text-brand-dark text-xl">FOCUS</span>
+        </span>
+      </a>
+
+      <!-- Desktop Nav Links -->
+      <nav class="hidden md:flex items-center gap-8 font-bold text-sm">
+        <a href="#features" class="hover:bg-brand-yellow px-2 py-1 nb-border border-transparent hover:border-brand-dark rounded transition-all">FEATURES</a>
+        <a href="#how-it-works" class="hover:bg-brand-blue hover:text-white px-2 py-1 nb-border border-transparent hover:border-brand-dark rounded transition-all">WORKFLOW</a>
+        <a href="#reviews" class="hover:bg-brand-red hover:text-white px-2 py-1 nb-border border-transparent hover:border-brand-dark rounded transition-all">REVIEWS</a>
+        <a href="#pricing" class="hover:bg-brand-yellow px-2 py-1 nb-border border-transparent hover:border-brand-dark rounded transition-all">PRICING</a>
+      </nav>
+
+      <!-- CTA Button -->
+      <div class="flex items-center gap-4">
+        <a href="#pricing" class="nb-button bg-brand-yellow px-5 py-2.5 font-bold text-sm text-brand-dark cursor-pointer hidden sm:inline-flex items-center gap-2">
+          <span>START FOCUSING</span>
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
+        </a>
+
+        <!-- Mobile Menu Button -->
+        <button id="mobile-menu-btn" class="md:hidden nb-button bg-white p-2 text-brand-dark cursor-pointer" aria-label="Toggle Menu">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M4 6h16M4 12h16M4 18h16"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile Drawer -->
+    <div id="mobile-menu" class="hidden md:hidden bg-brand-yellow nb-border border-t-3 p-6 flex flex-col gap-3 font-bold text-base">
+      <a href="#features" class="bg-white p-3 nb-border text-center rounded">FEATURES</a>
+      <a href="#how-it-works" class="bg-white p-3 nb-border text-center rounded">WORKFLOW</a>
+      <a href="#reviews" class="bg-white p-3 nb-border text-center rounded">REVIEWS</a>
+      <a href="#pricing" class="bg-brand-red text-white p-3 nb-border text-center rounded">PRICING</a>
+    </div>
+  </header>
+
+  <!-- HERO SECTION (Split-Screen Left Text / Right Visual per design.md) -->
+  <section class="relative bg-grid-pattern py-16 lg:py-24 px-6 border-b-3 border-brand-dark overflow-hidden">
+    <div class="max-w-[1280px] mx-auto grid lg:grid-cols-12 gap-12 items-center">
+      
+      <!-- Left Content Column -->
+      <div class="lg:col-span-7 space-y-6 text-left">
+        <div class="inline-flex items-center gap-2 bg-brand-red text-white px-3 py-1 nb-badge text-xs">
+          <svg class="w-4 h-4 fill-current" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg>
+          <span>3 DAILY TASKS MAXIMUM</span>
+        </div>
+
+        <h1 class="font-bold text-4xl sm:text-5xl lg:text-6xl text-brand-dark leading-[1.1] tracking-tight">
+          FORCE CLARITY. <br>
+          <span class="bg-brand-yellow px-3 py-1 nb-border inline-block mt-2 rounded">FINISH WHAT MATTERS TODAY.</span>
+        </h1>
+
+        <p class="text-base sm:text-lg font-normal text-zinc-800 max-w-2xl leading-relaxed">
+          Bento Focus is the offline-first dashboard designed for makers. Pick 3 high-impact tasks, run timestamp-locked countdowns, and build consistent daily streaks without distraction.
+        </p>
+
+        <!-- CTA Buttons -->
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-4 pt-2">
+          <a href="#pricing" class="nb-button bg-brand-yellow px-7 py-3.5 font-bold text-base text-brand-dark text-center cursor-pointer flex items-center justify-center gap-2">
+            <span>GET STARTED FREE</span>
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
+          </a>
+
+          <a href="#how-it-works" class="nb-button bg-white px-7 py-3.5 font-bold text-base text-brand-dark text-center cursor-pointer flex items-center justify-center gap-2 hover:bg-brand-blue hover:text-white">
+            <svg class="w-5 h-5 fill-current" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+            <span>SEE WORKFLOW</span>
+          </a>
+        </div>
+
+        <!-- Social Proof Stats -->
+        <div class="pt-6 border-t-2 border-brand-dark flex flex-wrap items-center gap-8 text-sm font-bold">
+          <div>
+            <div class="text-2xl font-bold text-brand-dark">14,200+</div>
+            <div class="text-zinc-600 font-normal text-xs">Completed Sessions</div>
+          </div>
+          <div>
+            <div class="text-2xl font-bold text-brand-dark">100%</div>
+            <div class="text-zinc-600 font-normal text-xs">Offline Local Storage</div>
+          </div>
+          <div>
+            <div class="text-2xl font-bold text-brand-dark">0</div>
+            <div class="text-zinc-600 font-normal text-xs">Trackers or Ads</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Split-Screen Visual -->
+      <div class="lg:col-span-5">
+        <div class="nb-card bg-brand-dark p-6 rounded relative text-white">
+          <div class="flex items-center justify-between pb-4 border-b border-zinc-800">
+            <div class="flex items-center gap-2">
+              <div class="w-3 h-3 rounded-full bg-brand-red nb-border border-white"></div>
+              <div class="w-3 h-3 rounded-full bg-brand-yellow nb-border border-white"></div>
+              <div class="w-3 h-3 rounded-full bg-brand-blue nb-border border-white"></div>
+            </div>
+            <span class="font-mono text-xs text-brand-yellow font-bold uppercase tracking-wider">BENTO FOCUS V1</span>
+          </div>
+
+          <!-- Main Focus Card Mockup -->
+          <div class="mt-5 bg-white p-5 nb-border text-brand-dark rounded">
+            <div class="flex items-center justify-between text-xs font-mono font-bold text-zinc-500 mb-2">
+              <span>TODAY'S FOCUS (1 / 3)</span>
+              <span class="bg-brand-yellow text-brand-dark px-2 py-0.5 nb-border text-[10px]">ACTIVE</span>
+            </div>
+            <h3 class="font-bold text-lg text-brand-dark">Build Production Landing Page</h3>
+            
+            <!-- Live Timer Visual -->
+            <div class="my-4 bg-brand-dark p-4 nb-border text-center rounded">
+              <div class="font-mono font-bold text-4xl sm:text-5xl text-brand-yellow tracking-widest tabular-nums">
+                24:59
+              </div>
+              <div class="text-[11px] font-mono text-zinc-400 mt-1 uppercase tracking-wider">
+                TIMESTAMP-LOCKED COUNTDOWN
+              </div>
+            </div>
+
+            <!-- Task List -->
+            <div class="space-y-2 font-bold text-xs">
+              <div class="flex items-center gap-2 p-2 bg-zinc-100 nb-border rounded">
+                <svg class="w-4 h-4 text-emerald-600 stroke-[3]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                <span class="line-through text-zinc-400">Setup Project Architecture</span>
+              </div>
+              <div class="flex items-center gap-2 p-2 bg-brand-yellow nb-border rounded text-brand-dark">
+                <div class="w-3.5 h-3.5 bg-white nb-border rounded-sm"></div>
+                <span>Refine Neubrutalist Components</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Grid Bottom -->
+          <div class="grid grid-cols-2 gap-3 mt-3">
+            <div class="bg-brand-blue text-white p-3.5 nb-border rounded">
+              <div class="font-bold text-2xl">22 / 31</div>
+              <div class="font-mono text-[11px] font-bold text-zinc-200">MONTHLY DAYS</div>
+            </div>
+            <div class="bg-brand-yellow text-brand-dark p-3.5 nb-border rounded">
+              <div class="font-bold text-2xl flex items-center gap-1">
+                <svg class="w-5 h-5 stroke-[2.5]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+                <span>14</span>
+              </div>
+              <div class="font-mono text-[11px] font-bold">DAY STREAK</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- TICKER MARQUEE -->
+  <div class="bg-brand-dark text-white py-3 border-b-3 border-brand-dark ticker-wrap font-mono font-bold text-sm tracking-wider">
+    <div class="ticker-move space-x-8">
+      <span class="text-brand-yellow">100% OFFLINE FIRST</span>
+      <span>•</span>
+      <span class="text-white">STRICT RULE OF 3 TASKS</span>
+      <span>•</span>
+      <span class="text-brand-red">TIMESTAMP ANTI-CHEAT</span>
+      <span>•</span>
+      <span class="text-brand-blue">ASYNCSTORAGE PERSISTENCE</span>
+      <span>•</span>
+      <span class="text-brand-yellow">100% OFFLINE FIRST</span>
+      <span>•</span>
+      <span class="text-white">STRICT RULE OF 3 TASKS</span>
+      <span>•</span>
+      <span class="text-brand-red">TIMESTAMP ANTI-CHEAT</span>
+      <span>•</span>
+      <span class="text-brand-blue">ASYNCSTORAGE PERSISTENCE</span>
+    </div>
+  </div>
+
+  <!-- FEATURES SECTION (Zig-zag alternating rows per design.md guidelines) -->
+  <section id="features" class="py-20 px-6 bg-white border-b-3 border-brand-dark">
+    <div class="max-w-[1280px] mx-auto space-y-24">
+      
+      <div class="text-center max-w-2xl mx-auto space-y-3">
+        <div class="inline-block bg-brand-yellow text-brand-dark px-3 py-1 nb-badge text-xs">DESIGNED FOR DEEP WORK</div>
+        <h2 class="font-bold text-3xl sm:text-4xl text-brand-dark">
+          NO BACKLOG HOARDING. JUST HIGH-IMPACT OUTPUT.
+        </h2>
+        <p class="text-base text-zinc-600 font-normal">
+          Traditional todo apps encourage adding endless items you never finish. Bento Focus forces constraint so you complete what actually matters.
+        </p>
+      </div>
+
+      <!-- Zig-zag Feature Row 1 (Text Left, Visual Right) -->
+      <div class="grid lg:grid-cols-12 gap-12 items-center">
+        <div class="lg:col-span-6 space-y-4">
+          <div class="w-12 h-12 bg-brand-yellow text-brand-dark nb-border rounded flex items-center justify-center font-bold text-xl">
+            01
+          </div>
+          <h3 class="font-bold text-2xl sm:text-3xl text-brand-dark">THE STRICT RULE OF 3 TASKS</h3>
+          <p class="text-base text-zinc-700 leading-relaxed font-normal">
+            You can create up to 3 focus tasks per day. By restricting daily scope, your brain stops context-switching across endless backlogs and locks onto priority execution.
+          </p>
+          <ul class="space-y-2 font-bold text-sm pt-2">
+            <li class="flex items-center gap-2 text-brand-dark">
+              <svg class="w-5 h-5 text-emerald-600 stroke-[3]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+              <span>Prevents task overload &amp; mental friction</span>
+            </li>
+            <li class="flex items-center gap-2 text-brand-dark">
+              <svg class="w-5 h-5 text-emerald-600 stroke-[3]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+              <span>Ensures 100% completion probability</span>
+            </li>
+          </ul>
+        </div>
+        <div class="lg:col-span-6">
+          <div class="bg-brand-yellow p-8 nb-card nb-card-hover rounded">
+            <div class="bg-white p-6 nb-border rounded space-y-3 font-mono text-sm">
+              <div class="flex items-center justify-between border-b-2 border-brand-dark pb-2 font-bold">
+                <span>DAILY TASK SLOTS</span>
+                <span class="bg-brand-dark text-brand-yellow px-2 py-0.5 text-xs">MAX 3</span>
+              </div>
+              <div class="p-3 bg-zinc-100 nb-border rounded font-bold">1. Finish core landing page layout</div>
+              <div class="p-3 bg-zinc-100 nb-border rounded font-bold">2. Refine dark mode color tokens</div>
+              <div class="p-3 bg-zinc-100 nb-border rounded font-bold">3. Conduct TypeScript build check</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Zig-zag Feature Row 2 (Visual Left, Text Right) -->
+      <div class="grid lg:grid-cols-12 gap-12 items-center">
+        <div class="lg:col-span-6 lg:order-2 space-y-4">
+          <div class="w-12 h-12 bg-brand-blue text-white nb-border rounded flex items-center justify-center font-bold text-xl">
+            02
+          </div>
+          <h3 class="font-bold text-2xl sm:text-3xl text-brand-dark">TIMESTAMP-LOCKED COUNTDOWNS</h3>
+          <p class="text-base text-zinc-700 leading-relaxed font-normal">
+            Calculates remaining timer duration against absolute system timestamps (`Date.now()`). Switching browser tabs or backgrounding the mobile app cannot pause or cheat the clock.
+          </p>
+          <ul class="space-y-2 font-bold text-sm pt-2">
+            <li class="flex items-center gap-2 text-brand-dark">
+              <svg class="w-5 h-5 text-emerald-600 stroke-[3]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+              <span>Resilient to tab switching &amp; re-renders</span>
+            </li>
+            <li class="flex items-center gap-2 text-brand-dark">
+              <svg class="w-5 h-5 text-emerald-600 stroke-[3]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+              <span>Automatic transition to break timers</span>
+            </li>
+          </ul>
+        </div>
+        <div class="lg:col-span-6 lg:order-1">
+          <div class="bg-brand-blue p-8 nb-card nb-card-hover rounded text-white">
+            <div class="bg-brand-dark p-6 nb-border rounded text-center space-y-2">
+              <div class="font-mono text-xs text-zinc-400 uppercase font-bold tracking-wider">ANTI-CHEAT TIMER ENGINE</div>
+              <div class="font-mono font-bold text-5xl text-brand-yellow tabular-nums">00:59</div>
+              <div class="text-xs font-mono text-emerald-400 font-bold">TIMESTAMP VALIDATED</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Zig-zag Feature Row 3 (Text Left, Visual Right) -->
+      <div class="grid lg:grid-cols-12 gap-12 items-center">
+        <div class="lg:col-span-6 space-y-4">
+          <div class="w-12 h-12 bg-brand-red text-white nb-border rounded flex items-center justify-center font-bold text-xl">
+            03
+          </div>
+          <h3 class="font-bold text-2xl sm:text-3xl text-brand-dark">100% LOCAL &amp; OFFLINE FOREVER</h3>
+          <p class="text-base text-zinc-700 leading-relaxed font-normal">
+            All tasks, history, and streak metrics stay encrypted in local storage on your device. No cloud backend, zero account creation, and zero trackers.
+          </p>
+          <ul class="space-y-2 font-bold text-sm pt-2">
+            <li class="flex items-center gap-2 text-brand-dark">
+              <svg class="w-5 h-5 text-emerald-600 stroke-[3]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+              <span>Zero server latency or connection drops</span>
+            </li>
+            <li class="flex items-center gap-2 text-brand-dark">
+              <svg class="w-5 h-5 text-emerald-600 stroke-[3]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+              <span>100% private &amp; secure local data</span>
+            </li>
+          </ul>
+        </div>
+        <div class="lg:col-span-6">
+          <div class="bg-brand-red p-8 nb-card nb-card-hover rounded text-white">
+            <div class="bg-white p-6 nb-border rounded text-brand-dark space-y-3 font-mono text-xs font-bold">
+              <div class="flex justify-between border-b-2 border-brand-dark pb-2">
+                <span>STORAGE PROTOCOL</span>
+                <span class="text-emerald-600">ASYNCSTORAGE / LOCAL</span>
+              </div>
+              <div class="flex justify-between">
+                <span>CLOUD SYNC:</span>
+                <span>DISABLED</span>
+              </div>
+              <div class="flex justify-between">
+                <span>ACCOUNT REQUIRED:</span>
+                <span>NONE</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- WORKFLOW SECTION -->
+  <section id="how-it-works" class="py-20 px-6 bg-brand-bg border-b-3 border-brand-dark">
+    <div class="max-w-[1280px] mx-auto">
+      <div class="text-center max-w-2xl mx-auto mb-16 space-y-3">
+        <div class="inline-block bg-brand-blue text-white px-3 py-1 nb-badge text-xs">4-STEP WORKFLOW</div>
+        <h2 class="font-bold text-3xl sm:text-4xl text-brand-dark">THE DAILY FOCUS LOOP</h2>
+      </div>
+
+      <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
+        <div class="bg-white p-6 nb-card rounded space-y-3">
+          <div class="w-10 h-10 bg-brand-yellow text-brand-dark nb-border rounded flex items-center justify-center font-bold">1</div>
+          <h4 class="font-bold text-lg text-brand-dark">CREATE 3 TASKS</h4>
+          <p class="text-sm text-zinc-600 font-normal">Add your 3 core objectives for the day into the task dashboard.</p>
+        </div>
+        <div class="bg-white p-6 nb-card rounded space-y-3">
+          <div class="w-10 h-10 bg-brand-blue text-white nb-border rounded flex items-center justify-center font-bold">2</div>
+          <h4 class="font-bold text-lg text-brand-dark">START FOCUS</h4>
+          <p class="text-sm text-zinc-600 font-normal">Tap Start Focus to launch the timestamp work countdown for Task 1.</p>
+        </div>
+        <div class="bg-white p-6 nb-card rounded space-y-3">
+          <div class="w-10 h-10 bg-brand-red text-white nb-border rounded flex items-center justify-center font-bold">3</div>
+          <h4 class="font-bold text-lg text-brand-dark">RECHARGE BREAK</h4>
+          <p class="text-sm text-zinc-600 font-normal">Timer hits 00:00 -> Task marks complete -> 1-minute break triggers.</p>
+        </div>
+        <div class="bg-white p-6 nb-card rounded space-y-3">
+          <div class="w-10 h-10 bg-brand-yellow text-brand-dark nb-border rounded flex items-center justify-center font-bold">4</div>
+          <h4 class="font-bold text-lg text-brand-dark">BUILD STREAK</h4>
+          <p class="text-sm text-zinc-600 font-normal">Finish all 3 tasks to unlock the celebration modal and stack daily streak.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- REVIEWS SECTION -->
+  <section id="reviews" class="py-20 px-6 bg-white border-b-3 border-brand-dark">
+    <div class="max-w-[1280px] mx-auto">
+      <div class="text-center max-w-2xl mx-auto mb-16 space-y-3">
+        <div class="inline-block bg-brand-yellow text-brand-dark px-3 py-1 nb-badge text-xs">USER TESTIMONIALS</div>
+        <h2 class="font-bold text-3xl sm:text-4xl text-brand-dark">BUILDER REVIEWS</h2>
+      </div>
+
+      <div class="grid md:grid-cols-3 gap-8">
+        <div class="bg-brand-bg p-6 nb-card nb-card-hover rounded flex flex-col justify-between space-y-4">
+          <div class="space-y-3">
+            <div class="flex gap-1 text-brand-yellow">
+              <svg class="w-5 h-5 fill-current" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg>
+              <svg class="w-5 h-5 fill-current" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg>
+              <svg class="w-5 h-5 fill-current" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg>
+              <svg class="w-5 h-5 fill-current" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg>
+              <svg class="w-5 h-5 fill-current" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg>
+            </div>
+            <p class="text-zinc-800 font-normal text-sm italic">
+              "Restricting my day to 3 tasks eliminated decision paralysis. I finish everything before 3 PM every single day."
+            </p>
+          </div>
+          <div class="flex items-center gap-3 pt-3 border-t-2 border-brand-dark">
+            <div class="w-9 h-9 bg-brand-yellow nb-border rounded flex items-center justify-center font-bold text-xs">AC</div>
+            <div>
+              <div class="font-bold text-sm text-brand-dark">Alex Chen</div>
+              <div class="text-xs text-zinc-500 font-mono">Software Founder</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-brand-bg p-6 nb-card nb-card-hover rounded flex flex-col justify-between space-y-4">
+          <div class="space-y-3">
+            <div class="flex gap-1 text-brand-yellow">
+              <svg class="w-5 h-5 fill-current" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg>
+              <svg class="w-5 h-5 fill-current" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg>
+              <svg class="w-5 h-5 fill-current" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg>
+              <svg class="w-5 h-5 fill-current" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg>
+              <svg class="w-5 h-5 fill-current" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg>
+            </div>
+            <p class="text-zinc-800 font-normal text-sm italic">
+              "The timestamp countdown is unshakeable. I can background the app, but the timer keeps exact time."
+            </p>
+          </div>
+          <div class="flex items-center gap-3 pt-3 border-t-2 border-brand-dark">
+            <div class="w-9 h-9 bg-brand-blue text-white nb-border rounded flex items-center justify-center font-bold text-xs">MR</div>
+            <div>
+              <div class="font-bold text-sm text-brand-dark">Maya Rivera</div>
+              <div class="text-xs text-zinc-500 font-mono">Product Designer</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-brand-bg p-6 nb-card nb-card-hover rounded flex flex-col justify-between space-y-4">
+          <div class="space-y-3">
+            <div class="flex gap-1 text-brand-yellow">
+              <svg class="w-5 h-5 fill-current" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg>
+              <svg class="w-5 h-5 fill-current" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg>
+              <svg class="w-5 h-5 fill-current" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg>
+              <svg class="w-5 h-5 fill-current" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg>
+              <svg class="w-5 h-5 fill-current" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg>
+            </div>
+            <p class="text-zinc-800 font-normal text-sm italic">
+              "100% offline local storage means zero cloud dependencies. Fast, clean, and distraction free."
+            </p>
+          </div>
+          <div class="flex items-center gap-3 pt-3 border-t-2 border-brand-dark">
+            <div class="w-9 h-9 bg-brand-red text-white nb-border rounded flex items-center justify-center font-bold text-xs">DV</div>
+            <div>
+              <div class="font-bold text-sm text-brand-dark">David Vance</div>
+              <div class="text-xs text-zinc-500 font-mono">Frontend Engineer</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PRICING SECTION -->
+  <section id="pricing" class="py-20 px-6 bg-grid-pattern border-b-3 border-brand-dark">
+    <div class="max-w-[1280px] mx-auto">
+      <div class="text-center max-w-2xl mx-auto mb-16 space-y-3">
+        <div class="inline-block bg-brand-red text-white px-3 py-1 nb-badge text-xs">TRANSPARENT PRICING</div>
+        <h2 class="font-bold text-3xl sm:text-4xl text-brand-dark">CHOOSE YOUR FOCUS PLAN</h2>
+      </div>
+
+      <div class="grid md:grid-cols-3 gap-8 items-stretch max-w-5xl mx-auto">
+        <!-- Tier 1 -->
+        <div class="bg-white p-8 nb-card rounded flex flex-col justify-between">
+          <div class="space-y-5">
+            <div class="space-y-1">
+              <span class="bg-zinc-100 text-brand-dark px-2.5 py-0.5 nb-badge text-[11px]">STARTER</span>
+              <h3 class="font-bold text-2xl text-brand-dark">FREE V1</h3>
+              <div class="font-bold text-4xl text-brand-dark">$0</div>
+            </div>
+            <ul class="space-y-2.5 font-bold text-xs text-brand-dark">
+              <li class="flex items-center gap-2">
+                <svg class="w-4 h-4 text-emerald-600 stroke-[3]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                <span>3 Daily Focus Tasks</span>
+              </li>
+              <li class="flex items-center gap-2">
+                <svg class="w-4 h-4 text-emerald-600 stroke-[3]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                <span>Timestamp-backed Timers</span>
+              </li>
+              <li class="flex items-center gap-2">
+                <svg class="w-4 h-4 text-emerald-600 stroke-[3]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                <span>Offline AsyncStorage</span>
+              </li>
+            </ul>
+          </div>
+          <div class="pt-6">
+            <a href="#" class="nb-button bg-white text-brand-dark w-full py-3 font-bold text-xs text-center inline-block">
+              GET FREE V1
+            </a>
+          </div>
+        </div>
+
+        <!-- Tier 2 (Highlighted) -->
+        <div class="bg-brand-yellow p-8 nb-card nb-shadow-lg rounded relative flex flex-col justify-between">
+          <div class="absolute -top-4 left-1/2 -translate-x-1/2 bg-brand-red text-white px-3 py-0.5 nb-badge text-[10px] font-mono">
+            MOST POPULAR
+          </div>
+
+          <div class="space-y-5">
+            <div class="space-y-1">
+              <span class="bg-brand-dark text-brand-yellow px-2.5 py-0.5 nb-badge text-[11px]">PRO DASHBOARD</span>
+              <h3 class="font-bold text-2xl text-brand-dark">PRO FOCUS</h3>
+              <div class="font-bold text-5xl text-brand-dark">$9 <span class="text-xs font-normal text-zinc-700">/ month</span></div>
+            </div>
+            <ul class="space-y-2.5 font-bold text-xs text-brand-dark">
+              <li class="flex items-center gap-2">
+                <svg class="w-4 h-4 text-brand-dark stroke-[3]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                <span>All Free Features</span>
+              </li>
+              <li class="flex items-center gap-2">
+                <svg class="w-4 h-4 text-brand-dark stroke-[3]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                <span>Custom Task Presets</span>
+              </li>
+              <li class="flex items-center gap-2">
+                <svg class="w-4 h-4 text-brand-dark stroke-[3]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                <span>Heatmap Activity History</span>
+              </li>
+            </ul>
+          </div>
+          <div class="pt-6">
+            <a href="#" class="nb-button bg-brand-dark text-brand-yellow w-full py-3.5 font-bold text-xs text-center inline-block">
+              START 14-DAY TRIAL
+            </a>
+          </div>
+        </div>
+
+        <!-- Tier 3 -->
+        <div class="bg-white p-8 nb-card rounded flex flex-col justify-between">
+          <div class="space-y-5">
+            <div class="space-y-1">
+              <span class="bg-brand-blue text-white px-2.5 py-0.5 nb-badge text-[11px]">LIFETIME</span>
+              <h3 class="font-bold text-2xl text-brand-dark">FOUNDER PASS</h3>
+              <div class="font-bold text-4xl text-brand-dark">$49 <span class="text-xs font-normal text-zinc-500">/ once</span></div>
+            </div>
+            <ul class="space-y-2.5 font-bold text-xs text-brand-dark">
+              <li class="flex items-center gap-2">
+                <svg class="w-4 h-4 text-emerald-600 stroke-[3]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                <span>Lifetime Upgrades</span>
+              </li>
+              <li class="flex items-center gap-2">
+                <svg class="w-4 h-4 text-emerald-600 stroke-[3]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                <span>Priority Support Channel</span>
+              </li>
+            </ul>
+          </div>
+          <div class="pt-6">
+            <a href="#" class="nb-button bg-brand-blue text-white w-full py-3 font-bold text-xs text-center inline-block">
+              BUY LIFETIME PASS
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer class="bg-brand-dark text-white py-16 px-6 border-b-3 border-brand-dark">
+    <div class="max-w-[1280px] mx-auto grid grid-cols-1 md:grid-cols-4 gap-12 pb-12 border-b border-zinc-800">
+      <div class="space-y-3">
+        <div class="flex items-center gap-2">
+          <div class="w-8 h-8 bg-brand-yellow text-brand-dark nb-border rounded flex items-center justify-center font-bold text-sm">
+            <svg class="w-5 h-5 stroke-current stroke-[2.5]" fill="none" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+          </div>
+          <span class="font-bold text-xl">BENTO FOCUS</span>
+        </div>
+        <p class="text-zinc-400 text-xs font-normal leading-relaxed">
+          The offline-first Bento focus dashboard engineered for deep workers, indie hackers, and makers.
+        </p>
+      </div>
+
+      <div class="space-y-3">
+        <h4 class="font-mono font-bold text-brand-yellow text-xs tracking-wider">PRODUCT</h4>
+        <ul class="space-y-2 text-xs text-zinc-300 font-medium">
+          <li><a href="#features" class="hover:text-brand-yellow">Rule of 3</a></li>
+          <li><a href="#features" class="hover:text-brand-yellow">Timestamp Timers</a></li>
+          <li><a href="#features" class="hover:text-brand-yellow">Offline Persistence</a></li>
+        </ul>
+      </div>
+
+      <div class="space-y-3">
+        <h4 class="font-mono font-bold text-brand-blue text-xs tracking-wider">RESOURCES</h4>
+        <ul class="space-y-2 text-xs text-zinc-300 font-medium">
+          <li><a href="#" class="hover:text-brand-blue">Neubrutalism Kit</a></li>
+          <li><a href="#" class="hover:text-brand-blue">Deep Work Guide</a></li>
+          <li><a href="#" class="hover:text-brand-blue">Changelog</a></li>
+        </ul>
+      </div>
+
+      <div class="space-y-3">
+        <h4 class="font-mono font-bold text-brand-red text-xs tracking-wider">LEGAL &amp; PRIVACY</h4>
+        <ul class="space-y-2 text-xs text-zinc-300 font-medium">
+          <li><a href="#" class="hover:text-brand-red">Privacy Policy</a></li>
+          <li><a href="#" class="hover:text-brand-red">Terms of Service</a></li>
+          <li><a href="#" class="hover:text-brand-red">Contact</a></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="max-w-[1280px] mx-auto pt-8 flex flex-col sm:flex-row items-center justify-between text-xs font-mono text-zinc-500 gap-4">
+      <div>&copy; 2026 BENTO FOCUS INC. ALL RIGHTS RESERVED.</div>
+      <div class="text-brand-yellow font-bold">100% OFFLINE LOCAL STORAGE</div>
+    </div>
+  </footer>
+
+  <script>
+    const menuBtn = document.getElementById('mobile-menu-btn');
+    const menu = document.getElementById('mobile-menu');
+    menuBtn.addEventListener('click', () => {
+      menu.classList.toggle('hidden');
+    });
+  </script>
+</body>
+</html>
